@@ -20,7 +20,12 @@
    - Applied migration (`20261202000000_init`) and seeded realistic data (`npx prisma migrate reset --force`).
 2. **Auth Cookie Local HTTP Fix (`src/lib/auth.js`)**:
    - Updated `shouldUseSecureCookie()` so `secure: true` is used on HTTPS/Vercel deployments while plain `http://localhost` works cleanly in both `next dev` and `next start`.
-3. **Full-Stack Application**:
+3. **BCA V Academic Project Report (`docs/Smart_Job_Portal_BCA_Project_Report.docx`)**:
+   - Generated formatted 54-page A4 Word `.docx` report matching Uttaranchal University BCA V guidelines (Times New Roman 12/14/16pt, 1.5" left / 1" other margins, 1.5 line spacing, bottom-center page numbers, 8 embedded diagrams, numbered tables, synced TOC page numbers, and source code appendices).
+4. **Windows Portable `.exe` Package (`dist/SmartHire-Portable/SmartHire.exe`)**:
+   - Added `desktop/SmartHireLauncher.cs` and `scripts/build-portable-exe.ps1` (`npm run build:exe`).
+   - Compiled `SmartHire.exe`, bundled `node.exe` and Next.js standalone server, verified live `/api/health` (`db=connected`) and `/api/jobs` (`8`), and packaged `dist/SmartHire-Portable-Windows.zip`.
+5. **Full-Stack Application**:
    - Public pages, Auth flows, Candidate Dashboard & Profile/Resume/Application modules, Recruiter Dashboard & Pipeline, Admin Moderation & Audit Logs, Strictly Rule-Based Resume Analysis & Matching, Notifications, and Documentation (`AGENTS.md`, `PROJECT_STATE.md`, `ARCHITECTURE.md`, `DEVELOPMENT.md`, `TASKS.md`, `README.md`, `docs/Smart_Job_Portal.postman_collection.json`).
 
 ---

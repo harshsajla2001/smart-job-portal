@@ -1,0 +1,446 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  CANDIDATE
+  RECRUITER
+  ADMIN
+}
+
+enum AccountStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum WorkMode {
+  ONSITE
+  HYBRID
+  REMOTE
+}
+
+enum EmploymentType {
+  FULL_TIME
+  PART_TIME
+  INTERNSHIP
+  CONTRACT
+  FREELANCE
+}
+
+enum JobStatus {
+  DRAFT
+  PUBLISHED
+  CLOSED
+  MODERATED_CLOSED
+}
+
+enum ResumeProcessingStatus {
+  PENDING
+  COMPLETED
+  NO_TEXT_FOUND
+  FAILED
+}
+
+enum ApplicationStatus {
+  APPLIED
+  UNDER_REVIEW
+  SHORTLISTED
+  INTERVIEW
+  SELECTED
+  REJECTED
+  WITHDRAWN
+}
+
+enum NotificationType {
+  APPLICATION_SUBMITTED
+  APPLICATION_STATUS
+  NEW_APPLICANT
+  JOB_STATUS
+  JOB_SAVED
+  SYSTEM
+}
+
+model User {
+  id              String        @id @default(cuid())
+  name            String        @db.VarChar(120)
+  email           String        @unique @db.VarChar(190)
+  passwordHash    String        @db.VarChar(255)
+  role            Role          @default(CANDIDATE)
+  emailVerified   Boolean       @default(false)
+  emailVerifiedAt DateTime?
+  accountStatus   AccountStatus @default(ACTIVE)
+  lastLoginAt     DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  candidateProfile        CandidateProfile?
+  recruiterProfile        RecruiterProfile?
+  notifications           Notification[]
+  passwordResetTokens     PasswordResetToken[]
+  emailVerificationTokens EmailVerificationToken[]
+  statusChanges           ApplicationStatusHistory[] @relation("StatusChangedBy")
+  adminActions            AdminActionLog[]           @relation("AdminActor")
+
+  @@index([role])
+  @@index([accountStatus])
+}
+
+model CandidateProfile {
+  id                      String          @id @default(cuid())
+  userId                  String          @unique
+  headline                String?         @db.VarChar(200)
+  photoUrl                String?         @db.VarChar(500)
+  phone                   String?         @db.VarChar(30)
+  location                String?         @db.VarChar(150)
+  summary                 String?         @db.Text
+  linkedinUrl             String?         @db.VarChar(300)
+  githubUrl               String?         @db.VarChar(300)
+  portfolioUrl            String?         @db.VarChar(300)
+  otherLinks              Json?
+  preferredEmploymentType EmploymentType?
+  preferredWorkMode       WorkMode?
+  preferredLocations      Json?
+  desiredRole             String?         @db.VarChar(150)
+  expectedSalary          String?         @db.VarChar(80)
+  availability            String?         @db.VarChar(80)
+  profileCompletion       Int             @default(0)
+  createdAt               DateTime        @default(now())
+  updatedAt               DateTime        @updatedAt
+
+  user         User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  skills       CandidateSkill[]
+  educations   CandidateEducation[]
+  experiences  CandidateExperience[]
+  projects     CandidateProject[]
+  resumes      Resume[]
+  applications Application[]
+  savedJobs    SavedJob[]
+
+  @@index([location])
+}
+
+model CandidateSkill {
+  id             String   @id @default(cuid())
+  candidateId    String
+  name           String   @db.VarChar(100)
+  normalizedName String   @db.VarChar(100)
+  createdAt      DateTime @default(now())
+
+  candidate CandidateProfile @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+
+  @@unique([candidateId, normalizedName])
+  @@index([normalizedName])
+}
+
+model CandidateEducation {
+  id           String    @id @default(cuid())
+  candidateId  String
+  institution  String    @db.VarChar(180)
+  degree       String    @db.VarChar(150)
+  fieldOfStudy String?   @db.VarChar(150)
+  startDate    String    @db.VarChar(20)
+  endDate      String?   @db.VarChar(20)
+  isCurrent    Boolean   @default(false)
+  description  String?   @db.Text
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  candidate CandidateProfile @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+
+  @@index([candidateId])
+}
+
+model CandidateExperience {
+  id             String          @id @default(cuid())
+  candidateId    String
+  company        String          @db.VarChar(180)
+  role           String          @db.VarChar(150)
+  employmentType EmploymentType?
+  startDate      String          @db.VarChar(20)
+  endDate        String?         @db.VarChar(20)
+  isCurrent      Boolean         @default(false)
+  description    String?         @db.Text
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  candidate CandidateProfile @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+
+  @@index([candidateId])
+}
+
+model CandidateProject {
+  id           String   @id @default(cuid())
+  candidateId  String
+  name         String   @db.VarChar(180)
+  description  String?  @db.Text
+  technologies Json?
+  projectUrl   String?  @db.VarChar(300)
+  githubUrl    String?  @db.VarChar(300)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  candidate CandidateProfile @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+
+  @@index([candidateId])
+}
+
+model Company {
+  id          String   @id @default(cuid())
+  name        String   @db.VarChar(180)
+  slug        String   @unique @db.VarChar(200)
+  logoUrl     String?  @db.VarChar(500)
+  website     String?  @db.VarChar(300)
+  industry    String?  @db.VarChar(120)
+  size        String?  @db.VarChar(60)
+  location    String?  @db.VarChar(150)
+  description String?  @db.Text
+  linkedinUrl String?  @db.VarChar(300)
+  twitterUrl  String?  @db.VarChar(300)
+  isVerified  Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  recruiters RecruiterProfile[]
+  jobs       Job[]
+
+  @@index([name])
+  @@index([industry])
+}
+
+model RecruiterProfile {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  companyId   String
+  designation String?  @db.VarChar(120)
+  phone       String?  @db.VarChar(30)
+  bio         String?  @db.Text
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  company Company @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  jobs    Job[]
+
+  @@index([companyId])
+}
+
+model Job {
+  id               String         @id @default(cuid())
+  title            String         @db.VarChar(200)
+  slug             String         @unique @db.VarChar(240)
+  companyId        String
+  recruiterId      String
+  description      String         @db.Text
+  responsibilities String?        @db.Text
+  location         String         @db.VarChar(150)
+  workMode         WorkMode       @default(ONSITE)
+  employmentType   EmploymentType @default(FULL_TIME)
+  experienceMin    Int            @default(0)
+  experienceMax    Int?
+  salaryMin        Int?
+  salaryMax        Int?
+  salaryCurrency   String?        @default("INR") @db.VarChar(10)
+  category         String         @db.VarChar(100)
+  status           JobStatus      @default(DRAFT)
+  moderationReason String?        @db.Text
+  viewsCount       Int            @default(0)
+  publishedAt      DateTime?
+  expiresAt        DateTime?
+  skillsUpdatedAt  DateTime       @default(now())
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  company      Company          @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  recruiter    RecruiterProfile @relation(fields: [recruiterId], references: [id], onDelete: Cascade)
+  skills       JobSkill[]
+  applications Application[]
+  savedBy      SavedJob[]
+  matches      ResumeJobMatch[]
+
+  @@index([status, publishedAt])
+  @@index([category])
+  @@index([location])
+  @@index([workMode])
+  @@index([employmentType])
+  @@index([companyId])
+  @@index([recruiterId])
+}
+
+model JobSkill {
+  id             String  @id @default(cuid())
+  jobId          String
+  name           String  @db.VarChar(100)
+  normalizedName String  @db.VarChar(100)
+  isRequired     Boolean @default(true)
+
+  job Job @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@unique([jobId, normalizedName, isRequired])
+  @@index([normalizedName])
+}
+
+model Resume {
+  id               String                 @id @default(cuid())
+  candidateId      String
+  title            String                 @db.VarChar(180)
+  originalFilename String                 @db.VarChar(255)
+  storageKey       String                 @unique @db.VarChar(500)
+  storageProvider  String                 @default("local") @db.VarChar(30)
+  fileType         String                 @db.VarChar(20)
+  mimeType         String                 @db.VarChar(120)
+  fileSize         Int
+  extractedText    String?                @db.LongText
+  extractedSkills  Json?
+  processingStatus ResumeProcessingStatus @default(PENDING)
+  processingError  String?                @db.Text
+  version          Int                    @default(1)
+  isPrimary        Boolean                @default(false)
+  analyzedAt       DateTime?
+  createdAt        DateTime               @default(now())
+  updatedAt        DateTime               @updatedAt
+
+  candidate    CandidateProfile @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  applications Application[]
+  matches      ResumeJobMatch[]
+
+  @@index([candidateId, isPrimary])
+}
+
+model Application {
+  id                String            @id @default(cuid())
+  candidateId       String
+  jobId             String
+  resumeId          String
+  coverLetter       String?           @db.Text
+  status            ApplicationStatus @default(APPLIED)
+  recruiterNotes    String?           @db.Text
+  matchScore        Float?
+  matchedSkills     Json?
+  missingSkills     Json?
+  matchCalculatedAt DateTime?
+  appliedAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  candidate     CandidateProfile           @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  job           Job                        @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  resume        Resume                     @relation(fields: [resumeId], references: [id], onDelete: Restrict)
+  statusHistory ApplicationStatusHistory[]
+
+  @@unique([candidateId, jobId])
+  @@index([jobId, status])
+  @@index([candidateId, appliedAt])
+}
+
+model ApplicationStatusHistory {
+  id             String             @id @default(cuid())
+  applicationId  String
+  previousStatus ApplicationStatus?
+  newStatus      ApplicationStatus
+  changedById    String
+  note           String?            @db.Text
+  createdAt      DateTime           @default(now())
+
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  changedBy   User        @relation("StatusChangedBy", fields: [changedById], references: [id], onDelete: Cascade)
+
+  @@index([applicationId, createdAt])
+}
+
+model ResumeJobMatch {
+  id               String    @id @default(cuid())
+  resumeId         String
+  jobId            String
+  matchPercentage  Float
+  matchedSkills    Json
+  missingSkills    Json
+  totalRequired    Int
+  matchedCount     Int
+  missingCount     Int
+  jobSkillsVersion DateTime
+  resumeAnalyzedAt DateTime?
+  calculatedAt     DateTime  @default(now())
+
+  resume Resume @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+  job    Job    @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@unique([resumeId, jobId])
+  @@index([jobId, matchPercentage])
+}
+
+model SavedJob {
+  id          String   @id @default(cuid())
+  candidateId String
+  jobId       String
+  createdAt   DateTime @default(now())
+
+  candidate CandidateProfile @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  job       Job              @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@unique([candidateId, jobId])
+  @@index([candidateId, createdAt])
+}
+
+model Notification {
+  id         String           @id @default(cuid())
+  userId     String
+  title      String           @db.VarChar(200)
+  message    String           @db.Text
+  type       NotificationType @default(SYSTEM)
+  entityType String?          @db.VarChar(50)
+  entityId   String?          @db.VarChar(64)
+  actionUrl  String?          @db.VarChar(300)
+  isRead     Boolean          @default(false)
+  readAt     DateTime?
+  createdAt  DateTime         @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead, createdAt])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique @db.VarChar(128)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model EmailVerificationToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique @db.VarChar(128)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model AdminActionLog {
+  id         String   @id @default(cuid())
+  adminId    String
+  action     String   @db.VarChar(100)
+  targetType String   @db.VarChar(50)
+  targetId   String   @db.VarChar(64)
+  details    Json?
+  createdAt  DateTime @default(now())
+
+  admin User @relation("AdminActor", fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@index([adminId, createdAt])
+  @@index([targetType, targetId])
+}

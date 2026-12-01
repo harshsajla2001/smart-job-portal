@@ -1,0 +1,70 @@
+{
+  "info": {
+    "name": "SmartHire — Smart Job Portal API",
+    "description": "Postman collection for testing SmartHire Next.js Route Handlers",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000" }
+  ],
+  "item": [
+    {
+      "name": "Health Check",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/health" }
+    },
+    {
+      "name": "Auth - Register Candidate",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"name\":\"Test Candidate\",\"email\":\"candidate.test@example.com\",\"password\":\"Candidate@123\",\"confirmPassword\":\"Candidate@123\"}"
+        },
+        "url": "{{baseUrl}}/api/auth/register/candidate"
+      }
+    },
+    {
+      "name": "Auth - Login",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\":\"aarav.sharma@example.com\",\"password\":\"Candidate@123\"}"
+        },
+        "url": "{{baseUrl}}/api/auth/login"
+      }
+    },
+    {
+      "name": "Jobs - Public Search",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/jobs?q=React&workMode=HYBRID" }
+    },
+    {
+      "name": "Candidate - Get Profile",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/candidate/profile" }
+    },
+    {
+      "name": "Matching - Evaluate Resume vs Job",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\"resumeId\":\"RESUME_ID\",\"jobId\":\"JOB_ID\"}" },
+        "url": "{{baseUrl}}/api/matching"
+      }
+    },
+    {
+      "name": "Applications - Submit Application",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\"jobId\":\"JOB_ID\",\"resumeId\":\"RESUME_ID\",\"coverLetter\":\"Excited to apply!\"}" },
+        "url": "{{baseUrl}}/api/applications"
+      }
+    },
+    {
+      "name": "Admin - Platform Overview",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/admin/overview" }
+    }
+  ]
+}
